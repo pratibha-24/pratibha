@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Binary Tree Traversal Visualizer</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f4f6;
+      text-align: center;
+      padding: 20px;
+    }
+    h1 {
+      margin-bottom: 10px;
+      color: #1e3a8a;
+    }
+    #controls {
+      margin: 15px;
+    }
+    button {
+      margin: 5px;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 8px;
+      background: #2563eb;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #1d4ed8;
+    }
+    svg {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .node circle {
+      fill: #60a5fa;
+      stroke: #1e3a8a;
+      stroke-width: 2px;
+      transition: fill 0.3s, r 0.3s;
+    }
+    .node text {
+      font-size: 14px;
+      fill: #111827;
+      font-weight: bold;
+    }
+    .visited {
+      fill: #f59e0b !important;
+    }
+    #order {
+      margin-top: 20px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #374151;
+    }
+  </style>
+</head>
+<body>
+  <h1>🌳 Binary Tree Traversal Visualizer</h1>
+
+  <div id="controls">
+    <button onclick="startTraversal('preorder')">Preorder</button>
+    <button onclick="startTraversal('inorder')">Inorder</button>
+    <button onclick="startTraversal('postorder')">Postorder</button>
+    <button onclick="startTraversal('levelorder')">Level Order (BFS)</button>
+  </div>
+
+  <svg width="800" height="400"></svg>
+
+  <div id="order">Traversal Order: </div>
+
+  <script>
+    // Sample binary tree data
+    const treeData = {
+      name: "1",
+      children: [
+        {
+          name: "2",
+          children: [
+            { name: "4" },
+            { name: "5" }
+          ]
+        },
+        {
+          name: "3",
+          children: [
+            { name: "6" },
+            { name: "7" }
+          ]
+        }
+      ]
+    };
+
+    const svg = d3.select("svg"),
+      width = +svg.attr("width"),
+      height = +svg.attr("height");
+
+    const g = svg.append("g").attr("transform", "translate(40,40)");
+
+    // Layout generator
+    const treeLayout = d3.tree().size([width - 100, height - 100]);
+    const root = d3.hierarchy(treeData);
+    treeLayout(root);
+
+    // Draw links
+    g.selectAll(".link")
+      .data(root.links())
+      .enter()
+      .append("line")
+      .attr("class", "link")
+      .attr("x1", d => d.source.x)
+      .attr("y1", d => d.source.y)
+      .attr("x2", d => d.target.x)
+      .attr("y2", d => d.target.y)
+      .attr("stroke", "#9ca3af")
+      .attr("stroke-width", 2);
+
+    // Draw nodes
+    const nodes = g.selectAll(".node")
+      .data(root.descendants())
+      .enter()
+      .append("g")
+      .attr("class", "node")
+      .attr("transform", d => `translate(${d.x},${d.y})`);
+
+    nodes.append("circle").attr("r", 20);
+    nodes.append("text").attr("dy", 5).attr("text-anchor", "middle").text(d => d.data.name);
+
+    // Traversal functions
+    function preorder(node, arr) {
+      if (!node) return;
+      arr.push(node);
+      if (node.children) {
+        preorder(node.children[0], arr);
+        preorder(node.children[1], arr);
+      }
+    }
+    function inorder(node, arr) {
+      if (!node) return;
+      if (node.children) inorder(node.children[0], arr);
+      arr.push(node);
+      if (node.children) inorder(node.children[1], arr);
+    }
+    function postorder(node, arr) {
+      if (!node) return;
+      if (node.children) {
+        postorder(node.children[0], arr);
+        postorder(node.children[1], arr);
+      }
+      arr.push(node);
+    }
+    function levelorder(node, arr) {
+      let queue = [node];
+      while (queue.length) {
+        let curr = queue.shift();
+        arr.push(curr);
+        if (curr.children) queue.push(...curr.children);
+      }
+    }
+
+    // Animate traversal
+    function startTraversal(type) {
+      d3.selectAll("circle").classed("visited", false).attr("r", 20);
+      document.getElementById("order").innerHTML = "Traversal Order: ";
+      
+      let order = [];
+      if (type === "preorder") preorder(root, order);
+      else if (type === "inorder") inorder(root, order);
+      else if (type === "postorder") postorder(root, order);
+      else if (type === "levelorder") levelorder(root, order);
+
+      order.forEach((node, i) => {
+        setTimeout(() => {
+          d3.selectAll("g.node")
+            .filter(d => d === node)
+            .select("circle")
+            .classed("visited", true)
+            .attr("r", 25);
+
+          document.getElementById("order").innerHTML += node.data.name + " ";
+        }, i * 1000);
+      });
+    }
+  </script>
+</body>
+</html>
